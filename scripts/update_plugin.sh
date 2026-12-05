@@ -34,10 +34,20 @@ update() {
 	else
 		echo_err "  \"$plugin\" update fail"
 		echo_err "$(echo "$output" | sed -e 's/^/    | /')"
+		return 1
 	fi
 }
 
+wait_for_updates() {
+	local pid status=0
+	for pid in "$@"; do
+		wait "$pid" || status=1
+	done
+	return "$status"
+}
+
 update_all() {
+	local pids=()
 	echo_ok "Updating all plugins!"
 	echo_ok ""
 	local plugins="$(tpm_plugins_list_helper)"
@@ -47,31 +57,35 @@ update_all() {
 		# updating only installed plugins
 		if plugin_already_installed "$plugin_name"; then
 			update "$plugin_name" &
+			pids+=("$!")
 		fi
 	done
-	wait
+	wait_for_updates "${pids[@]}"
 }
 
 update_plugins() {
-	local plugins="$*"
+	local plugins="$*" pids=() status=0
 	for plugin in $plugins; do
 		IFS='#' read -ra plugin <<< "$plugin"
 		local plugin_name="$(plugin_name_helper "${plugin[0]}")"
 		if plugin_already_installed "$plugin_name"; then
 			update "$plugin_name" &
+			pids+=("$!")
 		else
-			echo_err "$plugin_name not installed!" &
+			echo_err "$plugin_name not installed!"
+			status=1
 		fi
 	done
-	wait
+	wait_for_updates "${pids[@]}" || status=1
+	return "$status"
 }
 
 main() {
 	ensure_tpm_path_exists
 	if [ "$1" == "all" ]; then
-		update_all
+		update_all || FAIL=true
 	else
-		update_plugins "$*"
+		update_plugins "$*" || FAIL=true
 	fi
 	exit_value_helper
 }

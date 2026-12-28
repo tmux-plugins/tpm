@@ -50,6 +50,27 @@ test_plugin_sourcing() {
 	teardown_helper
 }
 
+test_plugin_sourcing_without_awk() {
+	set_tmux_conf_helper <<- HERE
+	set-option -g @plugin 'doesnt_matter/tmux_test_plugin'
+	HERE
+
+	create_test_plugin_helper <<- HERE
+	tmux set-option -g @test_plugin_loaded yes
+	HERE
+
+	tmux new-session -d
+	(
+		awk() { return 127; }
+		export -f awk
+		"$TPM_DIR/tpm"
+	)
+	[ "$(tmux show-option -gqv @test_plugin_loaded)" == "yes" ] ||
+		fail_helper "Plugin sourcing fails without awk"
+
+	teardown_helper
+}
+
 test_default_tpm_path() {
 	set_tmux_conf_helper <<- HERE
 	set -g mode-keys vi

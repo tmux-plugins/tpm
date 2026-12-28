@@ -74,7 +74,10 @@ tpm_plugins_list_helper() {
 
 	# read set -g @plugin "tmux-plugins/tmux-example-plugin" entries
 	_tmux_conf_contents "full" |
-		awk '/^[ \t]*set(-option)? +-g +@plugin/ { gsub(/'\''/,""); gsub(/'\"'/,""); print $4 }'
+		sed -E -n \
+			-e 's/^[[:blank:]]*set(-option)?[[:blank:]]+-g[[:blank:]]+@plugin[[:blank:]]+([^[:blank:]]+).*/\2/' \
+			-e 't plugin' -e 'd' -e ':plugin' \
+			-e "s/['\"]//g" -e 'p'
 }
 
 # Allowed plugin name formats:

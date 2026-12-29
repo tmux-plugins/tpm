@@ -89,15 +89,20 @@ this:
 
 ### Tests
 
-Tests for this project run on [Travis CI](https://travis-ci.org/tmux-plugins/tpm).
-
-When run locally, [vagrant](https://www.vagrantup.com/) is required.
-Run tests with:
+To run the tests, install [Vagrant](https://www.vagrantup.com/) and a provider
+that supports the boxes listed in `lib/tmux-test/Vagrantfile`. In a fresh
+checkout, run these commands from the repository root:
 
 ```bash
-# within project directory
+git submodule update --init lib/tmux-test
+lib/tmux-test/setup
 ./run_tests
 ```
+
+The runner starts an Ubuntu VM by default. Use
+`./run_tests tests/test_plugin_installation.sh` for a single test file.
+Run tests through `./run_tests` so changes to tmux configuration and
+plugins stay inside the test VM.
 
 ### License
 
